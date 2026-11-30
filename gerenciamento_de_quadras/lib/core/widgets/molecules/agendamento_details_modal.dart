@@ -7,6 +7,8 @@ class AgendamentoDetailsModal extends StatelessWidget {
   final String data;
   final String horario;
   final String quadra;
+  final String? telefone;
+  final bool isConvidado;
 
   const AgendamentoDetailsModal({
     super.key,
@@ -14,6 +16,8 @@ class AgendamentoDetailsModal extends StatelessWidget {
     required this.data,
     required this.horario,
     required this.quadra,
+    this.telefone,
+    this.isConvidado = false,
   });
 
   @override
@@ -38,7 +42,15 @@ class AgendamentoDetailsModal extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 24),
-            _buildInfoRow(FontAwesomeIcons.solidUser, 'Cliente', cliente),
+            _buildInfoRow(
+              FontAwesomeIcons.solidUser,
+              isConvidado ? 'Convidado' : 'Cliente',
+              cliente,
+            ),
+            if (telefone != null && telefone!.isNotEmpty) ...[
+              const Divider(height: 24, color: Colors.black12),
+              _buildInfoRow(FontAwesomeIcons.phone, 'Telefone', telefone!),
+            ],
             const Divider(height: 24, color: Colors.black12),
             _buildInfoRow(FontAwesomeIcons.calendarDay, 'Data', data),
             const Divider(height: 24, color: Colors.black12),

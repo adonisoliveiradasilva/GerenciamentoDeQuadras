@@ -22,6 +22,7 @@ import 'modules/usuarios/presentation/gestao_de_usuarios_rotas.dart';
 import 'modules/agendamentos/data/agendamento_repositorio_orm.dart';
 import 'modules/agendamentos/domain/servico_de_agendamentos.dart';
 import 'modules/agendamentos/presentation/agendamentos_rotas.dart';
+import 'modules/agendamentos/presentation/convidado_rotas.dart';
 import 'modules/relatorios/data/relatorio_repositorio_orm.dart';
 import 'modules/relatorios/domain/servico_de_relatorios.dart';
 import 'modules/relatorios/presentation/relatorios_rotas.dart';
@@ -39,6 +40,7 @@ Future<void> main() async {
   final relatorios = RelatorioRepositorioORM(banco);
 
   // Serviços instanciados
+  final servicoDeQuadras = ServicoDeQuadras(quadras);
   final servicoDeAgendamentos = ServicoDeAgendamentos(agendamentos, quadras);
   final servicoDeRelatorios = ServicoDeRelatorios(relatorios);
 
@@ -84,9 +86,16 @@ Future<void> main() async {
       (
         prefixo: '/quadras',
         rotas: criarRotasDeQuadras(
-          servico: ServicoDeQuadras(quadras),
+          servico: servicoDeQuadras,
           servicoDeToken: servicoDeToken,
         ),
+      ),
+      (
+        prefixo: '/convidado',
+        rotas: ConvidadoRotas(
+          servicoDeAgendamentos: servicoDeAgendamentos,
+          servicoDeQuadras: servicoDeQuadras,
+        ).router.call,
       ),
       (
         prefixo: '/clientes',

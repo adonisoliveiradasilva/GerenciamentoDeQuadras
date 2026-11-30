@@ -135,6 +135,8 @@ class _EmployeeAgendamentosPageState extends State<EmployeeAgendamentosPage> {
                                   data: item.dataRelativa,
                                   horario: item.intervaloHorario,
                                   quadra: item.quadraNome,
+                                  telefone: item.telefoneFormatado,
+                                  isConvidado: item.convidado,
                                 ),
                               );
                             },

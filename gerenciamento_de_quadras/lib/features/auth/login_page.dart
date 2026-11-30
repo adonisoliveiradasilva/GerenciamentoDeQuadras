@@ -3,6 +3,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:gerenciamento_de_quadras/core/services/auth_service.dart';
 import 'package:gerenciamento_de_quadras/features/client/layout/client_layout.dart';
 import 'package:gerenciamento_de_quadras/features/employee/layout/employee_layout.dart';
+import 'package:gerenciamento_de_quadras/features/guest/layout/guest_layout.dart';
 import 'package:gerenciamento_de_quadras/features/manager/layout/manager_layout.dart';
 
 import '../../core/widgets/atoms/custom_text_field.dart';
@@ -163,6 +164,65 @@ class _LoginPageState extends State<LoginPage> {
             ),
             onPressed: _fazerLogin,
             isLoading: _isLoading,
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(child: Divider(color: Colors.grey.shade300)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  'ou',
+                  style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+                ),
+              ),
+              Expanded(child: Divider(color: Colors.grey.shade300)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                backgroundColor: const Color(
+                  0xFF1E65D0,
+                ).withValues(alpha: 0.06),
+                side: const BorderSide(color: Color(0xFF1E65D0), width: 1.5),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onPressed: _isLoading
+                  ? null
+                  : () {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const GuestLayout(),
+                        ),
+                      );
+                    },
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  FaIcon(
+                    FontAwesomeIcons.calendarCheck,
+                    size: 17,
+                    color: Color(0xFF1E65D0),
+                  ),
+                  SizedBox(width: 10),
+                  Text(
+                    'Agendar como convidado',
+                    style: TextStyle(
+                      color: Color(0xFF1E65D0),
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),

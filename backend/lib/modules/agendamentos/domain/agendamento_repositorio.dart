@@ -5,7 +5,10 @@ abstract class AgendamentoRepositorio {
 
   Future<Agendamento?> buscarPorId(int id);
 
-  Future<List<Agendamento>> listarTodos({int? clienteId});
+  Future<List<Agendamento>> listarTodos({
+    int? clienteId,
+    String? convidadoToken,
+  });
 
   Future<Agendamento> atualizar(Agendamento agendamento);
 

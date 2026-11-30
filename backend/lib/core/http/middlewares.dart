@@ -8,7 +8,8 @@ import 'respostas.dart';
 const _cabecalhosCors = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-  'access-control-allow-headers': 'Origin, Content-Type, Authorization',
+  'access-control-allow-headers':
+      'Origin, Content-Type, Authorization, X-Convidado-Token',
 };
 
 Middleware cors() {

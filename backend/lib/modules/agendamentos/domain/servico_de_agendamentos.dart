@@ -11,12 +11,10 @@ class ServicoDeAgendamentos {
 
   ServicoDeAgendamentos(this._agendamentoRepositorio, this._quadraRepositorio);
 
-  Future<Agendamento> criarAgendamento({
+  Future<void> _validarHorarioEConflito({
     required int quadraId,
-    required int clienteId,
     required DateTime dataInicio,
     required DateTime dataFim,
-    double valorTotal = 0.0,
   }) async {
     if (!dataInicio.isBefore(dataFim)) {
       throw const ErroValidacao(
@@ -90,11 +88,58 @@ class ServicoDeAgendamentos {
         'Já existe um agendamento para esta quadra neste horário.',
       );
     }
+  }
+
+  Future<Agendamento> criarAgendamento({
+    required int quadraId,
+    required int clienteId,
+    required DateTime dataInicio,
+    required DateTime dataFim,
+    double valorTotal = 0.0,
+  }) async {
+    await _validarHorarioEConflito(
+      quadraId: quadraId,
+      dataInicio: dataInicio,
+      dataFim: dataFim,
+    );
 
     final novoAgendamento = Agendamento(
       id: 0,
       quadraId: quadraId,
       clienteId: clienteId,
+      dataInicio: dataInicio,
+      dataFim: dataFim,
+      status: StatusAgendamento.pendente,
+      valorTotal: valorTotal,
+      criadoEm: DateTime.now(),
+      atualizadoEm: DateTime.now(),
+    );
+
+    return _agendamentoRepositorio.criar(novoAgendamento);
+  }
+
+  Future<Agendamento> criarAgendamentoConvidado({
+    required int quadraId,
+    required String nomeConvidado,
+    required String telefoneConvidado,
+    required String convidadoToken,
+    required DateTime dataInicio,
+    required DateTime dataFim,
+    double valorTotal = 0.0,
+  }) async {
+    await _validarHorarioEConflito(
+      quadraId: quadraId,
+      dataInicio: dataInicio,
+      dataFim: dataFim,
+    );
+
+    final novoAgendamento = Agendamento(
+      id: 0,
+      quadraId: quadraId,
+      clienteId: null,
+      convidadoNome: nomeConvidado,
+      convidadoTelefone: telefoneConvidado,
+      convidadoToken: convidadoToken,
       dataInicio: dataInicio,
       dataFim: dataFim,
       status: StatusAgendamento.pendente,
@@ -193,13 +238,37 @@ class ServicoDeAgendamentos {
     await _agendamentoRepositorio.cancelar(agendamentoId);
   }
 
+  Future<void> cancelarAgendamentoConvidado({
+    required int agendamentoId,
+    required String convidadoToken,
+  }) async {
+    final existente = await _agendamentoRepositorio.buscarPorId(agendamentoId);
+
+    if (existente == null || existente.status == StatusAgendamento.cancelado) {
+      throw const NaoEncontrado(
+        'Agendamento não encontrado.',
+        'AGENDAMENTO_NAO_ENCONTRADO',
+      );
+    }
+
+    if (!existente.isConvidado || existente.convidadoToken != convidadoToken) {
+      throw const SemPermissao(
+        'Você não tem permissão para cancelar este agendamento.',
+      );
+    }
+
+    await _agendamentoRepositorio.cancelar(agendamentoId);
+  }
+
   Future<List<Agendamento>> listarAgendamentos({
     int? clienteId,
+    String? convidadoToken,
     String? escopo,
     String? busca,
   }) async {
     final todos = await _agendamentoRepositorio.listarTodos(
       clienteId: clienteId,
+      convidadoToken: convidadoToken,
     );
 
     final agora = DateTime.now();
@@ -368,7 +437,10 @@ class ServicoDeAgendamentos {
 
       contagemQuadras[nomeQuadra] = (contagemQuadras[nomeQuadra] ?? 0) + 1;
 
-      final nomeCliente = ag.clienteNome ?? 'Cliente #${ag.clienteId}';
+      final nomeCliente =
+          ag.clienteNome ??
+          ag.convidadoNome ??
+          (ag.clienteId != null ? 'Cliente #${ag.clienteId}' : 'Convidado');
 
       contagemClientes[nomeCliente] = (contagemClientes[nomeCliente] ?? 0) + 1;
 

@@ -8,7 +8,10 @@ final schema = SchemaSnapshot([
     columns: [
       Column("id", Codecs.integer, generated: true),
       Column("quadra_id", Codecs.integer),
-      Column("cliente_id", Codecs.integer),
+      Column("cliente_id", Codecs.integer.nullable(), nullable: true),
+      Column("convidado_nome", Codecs.text.nullable(), nullable: true),
+      Column("convidado_telefone", Codecs.text.nullable(), nullable: true),
+      Column("convidado_token", Codecs.text.nullable(), nullable: true),
       Column("data_inicio", Codecs.dateTime),
       Column("data_fim", Codecs.dateTime),
       Column("status", Codecs.text, defaultSql: "'pendente'"),
@@ -26,6 +29,10 @@ final schema = SchemaSnapshot([
       ], unique: false),
       IndexSchema("agendamentos_cliente_status", [
         "cliente_id",
+        "status",
+      ], unique: false),
+      IndexSchema("agendamentos_convidado_status", [
+        "convidado_token",
         "status",
       ], unique: false),
     ],
@@ -47,6 +54,10 @@ final schema = SchemaSnapshot([
     ],
     checks: [
       CheckSchema("agendamentos_inicio_antes_do_fim", "data_inicio < data_fim"),
+      CheckSchema(
+        "agendamentos_cliente_ou_convidado",
+        "cliente_id IS NOT NULL OR (convidado_nome IS NOT NULL AND convidado_telefone IS NOT NULL AND convidado_token IS NOT NULL)",
+      ),
     ],
   ),
   TableSchema(
