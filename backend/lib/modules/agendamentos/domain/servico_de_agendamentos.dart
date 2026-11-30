@@ -8,7 +8,7 @@ import 'agendamento_repositorio.dart';
 typedef DadosRelatorio = Map<String, dynamic>;
 
 class ServicoDeAgendamentos {
-  static const int _duracaoExataMin = 60;
+  static const int _duracaoDoHorarioMin = 60;
   static const int _limiteDiarioMin = 120;
 
   final AgendamentoRepositorio _agendamentoRepositorio;
@@ -120,9 +120,9 @@ class ServicoDeAgendamentos {
     }
 
     final duracaoMin = fimLocal.difference(inicioLocal).inMinutes;
-    if (duracaoMin != _duracaoExataMin) {
+    if (duracaoMin == 0 || duracaoMin % _duracaoDoHorarioMin != 0) {
       throw const ErroValidacao(
-        'O agendamento deve ter duração exata de 60 minutos (1 hora).',
+        'O agendamento deve ser feito em horários de 1 hora.',
         codigo: 'DURACAO_INVALIDA',
       );
     }
@@ -349,7 +349,7 @@ class ServicoDeAgendamentos {
 
       while (slotAtual.isBefore(fechamento)) {
         final fimDoSlot = slotAtual.add(
-          const Duration(minutes: _duracaoExataMin),
+          const Duration(minutes: _duracaoDoHorarioMin),
         );
 
         if (fimDoSlot.isAfter(fechamento)) break;
