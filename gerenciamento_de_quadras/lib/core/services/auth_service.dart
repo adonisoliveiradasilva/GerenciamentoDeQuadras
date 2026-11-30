@@ -4,8 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthService {
-  // Endereço utilizado pelo emulador Android para acessar o computador.
-  static const String baseUrl = 'http://10.0.2.2:8080';
+  static const String baseUrl = 'http://localhost:8080';
 
   static const String _tokenKey = 'auth_token';
   static const String _expiraEmKey = 'auth_expira_em';
@@ -13,12 +12,26 @@ class AuthService {
 
   String _extrairMensagemErro(Map<String, dynamic> body, String padrao) {
     final campos = body['campos'];
-
     if (campos is Map && campos.isNotEmpty) {
       return campos.values.join('\n');
     }
 
-    return body['mensagem']?.toString() ?? padrao;
+    final erroAninhado = body['erro'] ?? body['error'];
+    if (erroAninhado is Map) {
+      final msgAninhada = erroAninhado['mensagem'] ?? erroAninhado['message'];
+      if (msgAninhada != null && msgAninhada.toString().isNotEmpty) {
+        return msgAninhada.toString();
+      }
+    } else if (erroAninhado is String && erroAninhado.isNotEmpty) {
+      return erroAninhado;
+    }
+
+    final msgRaiz = body['mensagem'] ?? body['message'];
+    if (msgRaiz != null && msgRaiz.toString().isNotEmpty) {
+      return msgRaiz.toString();
+    }
+
+    return padrao;
   }
 
   Future<Map<String, dynamic>> login({
