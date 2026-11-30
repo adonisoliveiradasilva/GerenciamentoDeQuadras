@@ -90,7 +90,7 @@ Content-Type: application/json
 {
   "nome": "Quadra 1 Coberta",
   "localizacao": "Bloco A",
-  "duracaoSessaoMin": 30,
+  "duracaoSessaoMin": 60,
   "horarios": [
     { "diaSemana": 2, "inicio": "07:00", "fim": "22:00" }
   ]
