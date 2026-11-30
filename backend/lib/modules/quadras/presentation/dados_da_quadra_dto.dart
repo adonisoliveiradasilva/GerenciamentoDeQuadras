@@ -2,8 +2,7 @@ import '../../../core/http/requisicao.dart';
 import '../domain/hora_do_dia.dart';
 import '../domain/quadra.dart';
 
-const duracaoMinimaDaSessao = 15;
-const duracaoMaximaDaSessao = 480;
+const duracaoDaSessaoEmMinutos = 60;
 const _maximoDeIntervalos = 50;
 
 DadosDaQuadra lerDadosDaQuadra(Map<String, Object?> json) {
@@ -11,11 +10,13 @@ DadosDaQuadra lerDadosDaQuadra(Map<String, Object?> json) {
   final nome = campos.texto('nome', maximo: 80);
   final localizacao = campos.texto('localizacao', maximo: 120);
   final descricao = campos.texto('descricao', obrigatorio: false, maximo: 500);
-  final duracao = campos.inteiro(
-    'duracaoSessaoMin',
-    minimo: duracaoMinimaDaSessao,
-    maximo: duracaoMaximaDaSessao,
-  );
+  final duracao = campos.inteiro('duracaoSessaoMin', obrigatorio: false);
+  if (duracao != null && duracao != duracaoDaSessaoEmMinutos) {
+    campos.adicionarErro(
+      'duracaoSessaoMin',
+      'A sessão deve ter $duracaoDaSessaoEmMinutos minutos.',
+    );
+  }
   final itens = campos.listaDeObjetos('horarios', maximo: _maximoDeIntervalos);
 
   final horarios = <IntervaloDeFuncionamento>[];
@@ -43,7 +44,7 @@ DadosDaQuadra lerDadosDaQuadra(Map<String, Object?> json) {
     nome: nome!,
     localizacao: localizacao!,
     descricao: descricao,
-    duracaoSessaoMin: duracao!,
+    duracaoSessaoMin: duracaoDaSessaoEmMinutos,
     horarios: horarios,
   );
 }

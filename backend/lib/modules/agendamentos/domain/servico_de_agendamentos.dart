@@ -5,7 +5,12 @@ import '../../quadras/domain/quadra_repositorio.dart';
 import 'agendamento.dart';
 import 'agendamento_repositorio.dart';
 
+typedef DadosRelatorio = Map<String, dynamic>;
+
 class ServicoDeAgendamentos {
+  static const int _duracaoDoHorarioMin = 60;
+  static const int _limiteDiarioMin = 120;
+
   final AgendamentoRepositorio _agendamentoRepositorio;
   final QuadraRepositorio _quadraRepositorio;
 
@@ -18,79 +23,14 @@ class ServicoDeAgendamentos {
     required DateTime dataFim,
     double valorTotal = 0.0,
   }) async {
-    if (!dataInicio.isBefore(dataFim)) {
-      throw const ErroValidacao(
-        'A data de término deve ser posterior à data de início.',
-        codigo: 'INTERVALO_INVALIDO',
-      );
-    }
-
-    if (!dataInicio.isAfter(DateTime.now())) {
-      throw const ErroValidacao(
-        'O agendamento deve ser feito para um horário no futuro.',
-        codigo: 'DATA_NO_PASSADO',
-      );
-    }
-
-    final quadra = await _quadraRepositorio.buscarPorId(quadraId);
-
-    if (quadra == null) {
-      throw const NaoEncontrado(
-        'Quadra não encontrada.',
-        'QUADRA_NAO_ENCONTRADA',
-      );
-    }
-
-    final duracaoMin = dataFim.difference(dataInicio).inMinutes;
-
-    if (duracaoMin <= 0 || duracaoMin % quadra.duracaoSessaoMin != 0) {
-      throw ErroValidacao(
-        'A duração do agendamento deve ser múltipla de ${quadra.duracaoSessaoMin} minutos.',
-        codigo: 'DURACAO_INVALIDA',
-      );
-    }
-
-    final horariosDoDia = quadra.horarios.where(
-      (h) => h.diaSemana == dataInicio.weekday,
+    await _validarRegrasDeAgendamento(
+      quadraId: quadraId,
+      clienteId: clienteId,
+      dataInicio: dataInicio,
+      dataFim: dataFim,
     );
 
-    final dentroDoFuncionamento = horariosDoDia.any((h) {
-      final abertura = DateTime(
-        dataInicio.year,
-        dataInicio.month,
-        dataInicio.day,
-        h.inicio.hora,
-        h.inicio.minuto,
-      );
-
-      final fechamento = DateTime(
-        dataInicio.year,
-        dataInicio.month,
-        dataInicio.day,
-        h.fim.hora,
-        h.fim.minuto,
-      );
-
-      return !dataInicio.isBefore(abertura) && !dataFim.isAfter(fechamento);
-    });
-
-    if (!dentroDoFuncionamento) {
-      throw const ErroValidacao(
-        'O horário escolhido está fora do funcionamento da quadra.',
-        codigo: 'FORA_DO_FUNCIONAMENTO',
-      );
-    }
-
-    final existeConflito = await _agendamentoRepositorio
-        .existeConflitoDeHorario(quadraId, dataInicio, dataFim);
-
-    if (existeConflito) {
-      throw const Conflito(
-        'HORARIO_INDISPONIVEL',
-        'Já existe um agendamento para esta quadra neste horário.',
-      );
-    }
-
+    final agora = DateTime.now();
     final novoAgendamento = Agendamento(
       id: 0,
       quadraId: quadraId,
@@ -99,8 +39,8 @@ class ServicoDeAgendamentos {
       dataFim: dataFim,
       status: StatusAgendamento.pendente,
       valorTotal: valorTotal,
-      criadoEm: DateTime.now(),
-      atualizadoEm: DateTime.now(),
+      criadoEm: agora,
+      atualizadoEm: agora,
     );
 
     return _agendamentoRepositorio.criar(novoAgendamento);
@@ -130,27 +70,13 @@ class ServicoDeAgendamentos {
       );
     }
 
-    if (!dataInicio.isBefore(dataFim)) {
-      throw const ErroValidacao(
-        'A data de término deve ser posterior à data de início.',
-        codigo: 'INTERVALO_INVALIDO',
-      );
-    }
-
-    final existeConflito = await _agendamentoRepositorio
-        .existeConflitoDeHorario(
-          quadraId,
-          dataInicio,
-          dataFim,
-          ignorarAgendamentoId: agendamentoId,
-        );
-
-    if (existeConflito) {
-      throw const Conflito(
-        'HORARIO_INDISPONIVEL',
-        'Já existe um agendamento para esta quadra neste horário.',
-      );
-    }
+    await _validarRegrasDeAgendamento(
+      quadraId: quadraId,
+      clienteId: clienteId,
+      dataInicio: dataInicio,
+      dataFim: dataFim,
+      ignorarAgendamentoId: agendamentoId,
+    );
 
     final atualizado = Agendamento(
       id: existente.id,
@@ -167,6 +93,121 @@ class ServicoDeAgendamentos {
     );
 
     return _agendamentoRepositorio.atualizar(atualizado);
+  }
+
+  Future<void> _validarRegrasDeAgendamento({
+    required int quadraId,
+    required int clienteId,
+    required DateTime dataInicio,
+    required DateTime dataFim,
+    int? ignorarAgendamentoId,
+  }) async {
+    final inicioLocal = dataInicio.toLocal();
+    final fimLocal = dataFim.toLocal();
+
+    if (!inicioLocal.isBefore(fimLocal)) {
+      throw const ErroValidacao(
+        'A data de término deve ser posterior à data de início.',
+        codigo: 'INTERVALO_INVALIDO',
+      );
+    }
+
+    if (!inicioLocal.isAfter(DateTime.now())) {
+      throw const ErroValidacao(
+        'O agendamento deve ser feito para um horário no futuro.',
+        codigo: 'DATA_NO_PASSADO',
+      );
+    }
+
+    final duracaoMin = fimLocal.difference(inicioLocal).inMinutes;
+    if (duracaoMin == 0 || duracaoMin % _duracaoDoHorarioMin != 0) {
+      throw const ErroValidacao(
+        'O agendamento deve ser feito em horários de 1 hora.',
+        codigo: 'DURACAO_INVALIDA',
+      );
+    }
+
+    final quadra = await _quadraRepositorio.buscarPorId(quadraId);
+    if (quadra == null) {
+      throw const NaoEncontrado(
+        'Quadra não encontrada.',
+        'QUADRA_NAO_ENCONTRADA',
+      );
+    }
+
+    final horariosDoDia = quadra.horarios.where(
+      (h) => h.diaSemana == inicioLocal.weekday,
+    );
+
+    final dentroDoFuncionamento = horariosDoDia.any((h) {
+      final abertura = DateTime(
+        inicioLocal.year,
+        inicioLocal.month,
+        inicioLocal.day,
+        h.inicio.hora,
+        h.inicio.minuto,
+      );
+
+      final fechamento = DateTime(
+        inicioLocal.year,
+        inicioLocal.month,
+        inicioLocal.day,
+        h.fim.hora,
+        h.fim.minuto,
+      );
+
+      return !inicioLocal.isBefore(abertura) && !fimLocal.isAfter(fechamento);
+    });
+
+    if (!dentroDoFuncionamento) {
+      throw const ErroValidacao(
+        'O horário escolhido está fora do funcionamento da quadra.',
+        codigo: 'FORA_DO_FUNCIONAMENTO',
+      );
+    }
+
+    final agendamentosDoCliente = await _agendamentoRepositorio.listarTodos(
+      clienteId: clienteId,
+    );
+
+    var minutosNoDia = 0;
+    for (final ag in agendamentosDoCliente) {
+      if (ignorarAgendamentoId != null && ag.id == ignorarAgendamentoId) {
+        continue;
+      }
+
+      final agInicio = ag.dataInicio.toLocal();
+      final mesmoDia = agInicio.year == inicioLocal.year &&
+          agInicio.month == inicioLocal.month &&
+          agInicio.day == inicioLocal.day;
+
+      if (mesmoDia) {
+        final agFim = ag.dataFim.toLocal();
+        minutosNoDia += agFim.difference(agInicio).inMinutes;
+      }
+    }
+
+    if (minutosNoDia + duracaoMin > _limiteDiarioMin) {
+      throw const ErroValidacao(
+        'Limite diário excedido: cada usuário pode agendar no máximo 2 horas por dia.',
+        codigo: 'LIMITE_DIARIO_EXCEDIDO',
+      );
+    }
+
+    final existeConflito = await _agendamentoRepositorio
+        .existeConflitoDeHorario(
+          quadraId,
+          dataInicio,
+          dataFim,
+          ignorarAgendamentoId: ignorarAgendamentoId,
+        );
+
+    if (existeConflito) {
+      throw const Conflito(
+        'HORARIO_INDISPONIVEL',
+        'Já existe um agendamento para esta quadra neste horário.',
+      );
+    }
   }
 
   Future<void> cancelarAgendamento({
@@ -308,7 +349,7 @@ class ServicoDeAgendamentos {
 
       while (slotAtual.isBefore(fechamento)) {
         final fimDoSlot = slotAtual.add(
-          Duration(minutes: quadra.duracaoSessaoMin),
+          const Duration(minutes: _duracaoDoHorarioMin),
         );
 
         if (fimDoSlot.isAfter(fechamento)) break;
@@ -333,7 +374,7 @@ class ServicoDeAgendamentos {
     return slotsLivres;
   }
 
-  Future<Map<String, dynamic>> gerarRelatorios({
+  Future<DadosRelatorio> gerarRelatorios({
     DateTime? inicio,
     DateTime? fim,
   }) async {
