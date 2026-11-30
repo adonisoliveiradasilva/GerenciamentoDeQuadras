@@ -46,6 +46,41 @@ class ServicoDeAgendamentos {
     return _agendamentoRepositorio.criar(novoAgendamento);
   }
 
+  Future<Agendamento> criarAgendamentoConvidado({
+    required int quadraId,
+    required String nomeConvidado,
+    required String telefoneConvidado,
+    required String convidadoToken,
+    required DateTime dataInicio,
+    required DateTime dataFim,
+    double valorTotal = 0.0,
+  }) async {
+    await _validarRegrasDeAgendamento(
+      quadraId: quadraId,
+      convidadoToken: convidadoToken,
+      dataInicio: dataInicio,
+      dataFim: dataFim,
+    );
+
+    final agora = DateTime.now();
+    final novoAgendamento = Agendamento(
+      id: 0,
+      quadraId: quadraId,
+      clienteId: null,
+      convidadoNome: nomeConvidado,
+      convidadoTelefone: telefoneConvidado,
+      convidadoToken: convidadoToken,
+      dataInicio: dataInicio,
+      dataFim: dataFim,
+      status: StatusAgendamento.pendente,
+      valorTotal: valorTotal,
+      criadoEm: agora,
+      atualizadoEm: agora,
+    );
+
+    return _agendamentoRepositorio.criar(novoAgendamento);
+  }
+
   Future<Agendamento> atualizarAgendamento({
     required int agendamentoId,
     required int clienteId,
@@ -97,7 +132,8 @@ class ServicoDeAgendamentos {
 
   Future<void> _validarRegrasDeAgendamento({
     required int quadraId,
-    required int clienteId,
+    int? clienteId,
+    String? convidadoToken,
     required DateTime dataInicio,
     required DateTime dataFim,
     int? ignorarAgendamentoId,
@@ -166,24 +202,27 @@ class ServicoDeAgendamentos {
       );
     }
 
-    final agendamentosDoCliente = await _agendamentoRepositorio.listarTodos(
-      clienteId: clienteId,
-    );
-
     var minutosNoDia = 0;
-    for (final ag in agendamentosDoCliente) {
-      if (ignorarAgendamentoId != null && ag.id == ignorarAgendamentoId) {
-        continue;
-      }
+    if (clienteId != null || convidadoToken != null) {
+      final agendamentosDoUsuario = await _agendamentoRepositorio.listarTodos(
+        clienteId: clienteId,
+        convidadoToken: convidadoToken,
+      );
 
-      final agInicio = ag.dataInicio.toLocal();
-      final mesmoDia = agInicio.year == inicioLocal.year &&
-          agInicio.month == inicioLocal.month &&
-          agInicio.day == inicioLocal.day;
+      for (final ag in agendamentosDoUsuario) {
+        if (ignorarAgendamentoId != null && ag.id == ignorarAgendamentoId) {
+          continue;
+        }
 
-      if (mesmoDia) {
-        final agFim = ag.dataFim.toLocal();
-        minutosNoDia += agFim.difference(agInicio).inMinutes;
+        final agInicio = ag.dataInicio.toLocal();
+        final mesmoDia = agInicio.year == inicioLocal.year &&
+            agInicio.month == inicioLocal.month &&
+            agInicio.day == inicioLocal.day;
+
+        if (mesmoDia) {
+          final agFim = ag.dataFim.toLocal();
+          minutosNoDia += agFim.difference(agInicio).inMinutes;
+        }
       }
     }
 
@@ -234,13 +273,37 @@ class ServicoDeAgendamentos {
     await _agendamentoRepositorio.cancelar(agendamentoId);
   }
 
+  Future<void> cancelarAgendamentoConvidado({
+    required int agendamentoId,
+    required String convidadoToken,
+  }) async {
+    final existente = await _agendamentoRepositorio.buscarPorId(agendamentoId);
+
+    if (existente == null || existente.status == StatusAgendamento.cancelado) {
+      throw const NaoEncontrado(
+        'Agendamento não encontrado.',
+        'AGENDAMENTO_NAO_ENCONTRADO',
+      );
+    }
+
+    if (!existente.isConvidado || existente.convidadoToken != convidadoToken) {
+      throw const SemPermissao(
+        'Você não tem permissão para cancelar este agendamento.',
+      );
+    }
+
+    await _agendamentoRepositorio.cancelar(agendamentoId);
+  }
+
   Future<List<Agendamento>> listarAgendamentos({
     int? clienteId,
+    String? convidadoToken,
     String? escopo,
     String? busca,
   }) async {
     final todos = await _agendamentoRepositorio.listarTodos(
       clienteId: clienteId,
+      convidadoToken: convidadoToken,
     );
 
     final agora = DateTime.now();
@@ -409,7 +472,10 @@ class ServicoDeAgendamentos {
 
       contagemQuadras[nomeQuadra] = (contagemQuadras[nomeQuadra] ?? 0) + 1;
 
-      final nomeCliente = ag.clienteNome ?? 'Cliente #${ag.clienteId}';
+      final nomeCliente =
+          ag.clienteNome ??
+          ag.convidadoNome ??
+          (ag.clienteId != null ? 'Cliente #${ag.clienteId}' : 'Convidado');
 
       contagemClientes[nomeCliente] = (contagemClientes[nomeCliente] ?? 0) + 1;
 

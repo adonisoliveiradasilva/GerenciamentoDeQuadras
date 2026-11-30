@@ -14,6 +14,9 @@ class AgendamentoRepositorioORM implements AgendamentoRepositorio {
     final ormModel = await db.agendamento.create(
       quadraId: agendamento.quadraId,
       clienteId: agendamento.clienteId,
+      convidadoNome: agendamento.convidadoNome,
+      convidadoTelefone: agendamento.convidadoTelefone,
+      convidadoToken: agendamento.convidadoToken,
       dataInicio: agendamento.dataInicio,
       dataFim: agendamento.dataFim,
       status: Change.set(agendamento.status.name),
@@ -36,11 +39,18 @@ class AgendamentoRepositorioORM implements AgendamentoRepositorio {
   }
 
   @override
-  Future<List<Agendamento>> listarTodos({int? clienteId}) async {
+  Future<List<Agendamento>> listarTodos({
+    int? clienteId,
+    String? convidadoToken,
+  }) async {
     var query = db.agendamento.where((row) => row.status.ne('cancelado'));
 
     if (clienteId != null) {
       query = query.where((row) => row.clienteId.eq(clienteId));
+    }
+
+    if (convidadoToken != null) {
+      query = query.where((row) => row.convidadoToken.eq(convidadoToken));
     }
 
     final resultados = await query
@@ -117,10 +127,16 @@ class AgendamentoRepositorioORM implements AgendamentoRepositorio {
     if (lista.isEmpty) return [];
 
     final quadraIds = lista.map((e) => e.quadraId).toSet().toList();
-    final clienteIds = lista.map((e) => e.clienteId).toSet().toList();
+    final clienteIds = lista
+        .map((e) => e.clienteId)
+        .whereType<int>()
+        .toSet()
+        .toList();
 
     final quadras = await db.quadra.where((q) => q.id.isIn(quadraIds)).get();
-    final clientes = await db.usuario.where((u) => u.id.isIn(clienteIds)).get();
+    final clientes = clienteIds.isEmpty
+        ? <orm.Usuario>[]
+        : await db.usuario.where((u) => u.id.isIn(clienteIds)).get();
 
     final mapaQuadras = {for (final q in quadras) q.id: q.nome};
     final mapaClientes = {for (final c in clientes) c.id: c.nome};
@@ -131,8 +147,12 @@ class AgendamentoRepositorioORM implements AgendamentoRepositorio {
             id: ormModel.id,
             quadraId: ormModel.quadraId,
             clienteId: ormModel.clienteId,
+            convidadoNome: ormModel.convidadoNome,
+            convidadoTelefone: ormModel.convidadoTelefone,
+            convidadoToken: ormModel.convidadoToken,
             quadraNome: mapaQuadras[ormModel.quadraId],
-            clienteNome: mapaClientes[ormModel.clienteId],
+            clienteNome:
+                mapaClientes[ormModel.clienteId] ?? ormModel.convidadoNome,
             dataInicio: ormModel.dataInicio,
             dataFim: ormModel.dataFim,
             status: StatusAgendamento.values.byName(ormModel.status),

@@ -69,7 +69,10 @@ final Model agendamento = model(
   (
     id: identity(),
     quadraId: integer(),
-    clienteId: integer(),
+    clienteId: integer().nullable(),
+    convidadoNome: text().nullable(),
+    convidadoTelefone: text().nullable(),
+    convidadoToken: text().nullable(),
     dataInicio: dateTime(),
     dataFim: dateTime(),
     status: text(defaultValue: 'pendente'),
@@ -84,6 +87,7 @@ final Model agendamento = model(
       a.dataFim,
     ), name: 'agendamentos_quadra_datas'),
     index((a.clienteId, a.status), name: 'agendamentos_cliente_status'),
+    index((a.convidadoToken, a.status), name: 'agendamentos_convidado_status'),
   ],
   relations: (a) => (
     quadra: references(a.quadraId, () => quadra),
@@ -91,6 +95,10 @@ final Model agendamento = model(
   ),
   checks: [
     check('data_inicio < data_fim', name: 'agendamentos_inicio_antes_do_fim'),
+    check(
+      'cliente_id IS NOT NULL OR (convidado_nome IS NOT NULL AND convidado_telefone IS NOT NULL AND convidado_token IS NOT NULL)',
+      name: 'agendamentos_cliente_ou_convidado',
+    ),
   ],
 );
 

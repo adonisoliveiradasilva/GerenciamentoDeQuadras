@@ -12,7 +12,10 @@ import "package:backend/modules/auth/domain/tipo_de_token_de_senha.dart"
 final class Agendamento({
   required final int id,
   required final int quadraId,
-  required final int clienteId,
+  required final int? clienteId,
+  required final String? convidadoNome,
+  required final String? convidadoTelefone,
+  required final String? convidadoToken,
   required final DateTime dataInicio,
   required final DateTime dataFim,
   required final String status,
@@ -32,10 +35,28 @@ final _agendamentoQuadraId = Column<int>(
   nullable: false,
   generated: false,
 );
-final _agendamentoClienteId = Column<int>(
+final _agendamentoClienteId = Column<int?>(
   "cliente_id",
-  Codecs.integer,
-  nullable: false,
+  Codecs.integer.nullable(),
+  nullable: true,
+  generated: false,
+);
+final _agendamentoConvidadoNome = Column<String?>(
+  "convidado_nome",
+  Codecs.text.nullable(),
+  nullable: true,
+  generated: false,
+);
+final _agendamentoConvidadoTelefone = Column<String?>(
+  "convidado_telefone",
+  Codecs.text.nullable(),
+  nullable: true,
+  generated: false,
+);
+final _agendamentoConvidadoToken = Column<String?>(
+  "convidado_token",
+  Codecs.text.nullable(),
+  nullable: true,
   generated: false,
 );
 final _agendamentoDataInicio = Column<DateTime>(
@@ -84,6 +105,9 @@ final agendamentoSchema = TableSchema(
     _agendamentoId,
     _agendamentoQuadraId,
     _agendamentoClienteId,
+    _agendamentoConvidadoNome,
+    _agendamentoConvidadoTelefone,
+    _agendamentoConvidadoToken,
     _agendamentoDataInicio,
     _agendamentoDataFim,
     _agendamentoStatus,
@@ -103,6 +127,10 @@ final agendamentoSchema = TableSchema(
       "cliente_id",
       "status",
     ], unique: false),
+    IndexSchema("agendamentos_convidado_status", [
+      "convidado_token",
+      "status",
+    ], unique: false),
   ],
   checks: [
     CheckSchema.forDialects(
@@ -111,6 +139,13 @@ final agendamentoSchema = TableSchema(
       postgres: "data_inicio < data_fim",
       mysql: "data_inicio < data_fim",
       mariadb: "data_inicio < data_fim",
+    ),
+    CheckSchema.forDialects(
+      "agendamentos_cliente_ou_convidado",
+      sqlite: "cliente_id IS NOT NULL OR (convidado_nome IS NOT NULL AND convidado_telefone IS NOT NULL AND convidado_token IS NOT NULL)",
+      postgres: "cliente_id IS NOT NULL OR (convidado_nome IS NOT NULL AND convidado_telefone IS NOT NULL AND convidado_token IS NOT NULL)",
+      mysql: "cliente_id IS NOT NULL OR (convidado_nome IS NOT NULL AND convidado_telefone IS NOT NULL AND convidado_token IS NOT NULL)",
+      mariadb: "cliente_id IS NOT NULL OR (convidado_nome IS NOT NULL AND convidado_telefone IS NOT NULL AND convidado_token IS NOT NULL)",
     ),
   ],
   foreignKeys: [
@@ -136,6 +171,9 @@ final class AgendamentoFields extends Fields {
   late final id = column(_agendamentoId);
   late final quadraId = column(_agendamentoQuadraId);
   late final clienteId = column(_agendamentoClienteId);
+  late final convidadoNome = column(_agendamentoConvidadoNome);
+  late final convidadoTelefone = column(_agendamentoConvidadoTelefone);
+  late final convidadoToken = column(_agendamentoConvidadoToken);
   late final dataInicio = column(_agendamentoDataInicio);
   late final dataFim = column(_agendamentoDataFim);
   late final status = column(_agendamentoStatus);
@@ -153,21 +191,50 @@ final agendamentoTable = Table<Agendamento, AgendamentoFields>(
   AgendamentoFields.new,
   (row) =>
       (
-        (row.id, row.quadraId, row.clienteId, row.dataInicio, row.dataFim).map(
-          (id, quadraId, clienteId, dataInicio, dataFim) => (
+        (
+          row.id,
+          row.quadraId,
+          row.clienteId,
+          row.convidadoNome,
+          row.convidadoTelefone,
+        ).map(
+          (id, quadraId, clienteId, convidadoNome, convidadoTelefone) => (
             id: id,
             quadraId: quadraId,
             clienteId: clienteId,
-            dataInicio: dataInicio,
-            dataFim: dataFim,
+            convidadoNome: convidadoNome,
+            convidadoTelefone: convidadoTelefone,
           ),
         ),
-        (row.status, row.valorTotal, row.criadoEm, row.atualizadoEm).map(
-          (status, valorTotal, criadoEm, atualizadoEm) => (
-            status: status,
-            valorTotal: valorTotal,
-            criadoEm: criadoEm,
-            atualizadoEm: atualizadoEm,
+        (
+          (
+            row.convidadoToken,
+            row.dataInicio,
+            row.dataFim,
+            row.status,
+            row.valorTotal,
+          ).map(
+            (convidadoToken, dataInicio, dataFim, status, valorTotal) => (
+              convidadoToken: convidadoToken,
+              dataInicio: dataInicio,
+              dataFim: dataFim,
+              status: status,
+              valorTotal: valorTotal,
+            ),
+          ),
+          (row.criadoEm, row.atualizadoEm).map(
+            (criadoEm, atualizadoEm) =>
+                (criadoEm: criadoEm, atualizadoEm: atualizadoEm),
+          ),
+        ).map(
+          (left, right) => (
+            convidadoToken: left.convidadoToken,
+            dataInicio: left.dataInicio,
+            dataFim: left.dataFim,
+            status: left.status,
+            valorTotal: left.valorTotal,
+            criadoEm: right.criadoEm,
+            atualizadoEm: right.atualizadoEm,
           ),
         ),
       ).map(
@@ -175,8 +242,11 @@ final agendamentoTable = Table<Agendamento, AgendamentoFields>(
           id: left.id,
           quadraId: left.quadraId,
           clienteId: left.clienteId,
-          dataInicio: left.dataInicio,
-          dataFim: left.dataFim,
+          convidadoNome: left.convidadoNome,
+          convidadoTelefone: left.convidadoTelefone,
+          convidadoToken: right.convidadoToken,
+          dataInicio: right.dataInicio,
+          dataFim: right.dataFim,
           status: right.status,
           valorTotal: right.valorTotal,
           criadoEm: right.criadoEm,
@@ -193,7 +263,10 @@ final class AgendamentoTableSet
   Future<Agendamento> create({
     Change<int> id = const Change.keep(),
     required int quadraId,
-    required int clienteId,
+    int? clienteId,
+    String? convidadoNome,
+    String? convidadoTelefone,
+    String? convidadoToken,
     required DateTime dataInicio,
     required DateTime dataFim,
     Change<String> status = const Change.keep(),
@@ -205,6 +278,9 @@ final class AgendamentoTableSet
       ...row.id.change(id),
       row.quadraId.set(quadraId),
       row.clienteId.set(clienteId),
+      row.convidadoNome.set(convidadoNome),
+      row.convidadoTelefone.set(convidadoTelefone),
+      row.convidadoToken.set(convidadoToken),
       row.dataInicio.set(dataInicio),
       row.dataFim.set(dataFim),
       ...row.status.change(status),
@@ -220,7 +296,10 @@ final class AgendamentoTableSet
 extension AgendamentoUpdates on Query<Agendamento, AgendamentoFields> {
   Future<int> patch({
     Change<int> quadraId = const Change.keep(),
-    Change<int> clienteId = const Change.keep(),
+    Change<int?> clienteId = const Change.keep(),
+    Change<String?> convidadoNome = const Change.keep(),
+    Change<String?> convidadoTelefone = const Change.keep(),
+    Change<String?> convidadoToken = const Change.keep(),
     Change<DateTime> dataInicio = const Change.keep(),
     Change<DateTime> dataFim = const Change.keep(),
     Change<String> status = const Change.keep(),
@@ -231,6 +310,9 @@ extension AgendamentoUpdates on Query<Agendamento, AgendamentoFields> {
     (row) => [
       ...row.quadraId.change(quadraId),
       ...row.clienteId.change(clienteId),
+      ...row.convidadoNome.change(convidadoNome),
+      ...row.convidadoTelefone.change(convidadoTelefone),
+      ...row.convidadoToken.change(convidadoToken),
       ...row.dataInicio.change(dataInicio),
       ...row.dataFim.change(dataFim),
       ...row.status.change(status),

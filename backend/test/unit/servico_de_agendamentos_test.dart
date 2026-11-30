@@ -16,6 +16,11 @@ class FakeAgendamentoRepositorio implements AgendamentoRepositorio {
       id: _sequenciaId++,
       quadraId: agendamento.quadraId,
       clienteId: agendamento.clienteId,
+      convidadoNome: agendamento.convidadoNome,
+      convidadoTelefone: agendamento.convidadoTelefone,
+      convidadoToken: agendamento.convidadoToken,
+      quadraNome: agendamento.quadraNome,
+      clienteNome: agendamento.clienteNome ?? agendamento.convidadoNome,
       dataInicio: agendamento.dataInicio,
       dataFim: agendamento.dataFim,
       status: agendamento.status,
@@ -36,10 +41,16 @@ class FakeAgendamentoRepositorio implements AgendamentoRepositorio {
   }
 
   @override
-  Future<List<Agendamento>> listarTodos({int? clienteId}) async {
+  Future<List<Agendamento>> listarTodos({
+    int? clienteId,
+    String? convidadoToken,
+  }) async {
     return itens.where((a) {
       if (a.status == StatusAgendamento.cancelado) return false;
       if (clienteId != null && a.clienteId != clienteId) return false;
+      if (convidadoToken != null && a.convidadoToken != convidadoToken) {
+        return false;
+      }
       return true;
     }).toList();
   }
@@ -62,6 +73,9 @@ class FakeAgendamentoRepositorio implements AgendamentoRepositorio {
         id: atual.id,
         quadraId: atual.quadraId,
         clienteId: atual.clienteId,
+        convidadoNome: atual.convidadoNome,
+        convidadoTelefone: atual.convidadoTelefone,
+        convidadoToken: atual.convidadoToken,
         quadraNome: atual.quadraNome,
         clienteNome: atual.clienteNome,
         dataInicio: atual.dataInicio,
