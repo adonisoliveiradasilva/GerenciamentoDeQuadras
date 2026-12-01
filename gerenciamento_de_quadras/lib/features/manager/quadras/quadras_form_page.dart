@@ -86,7 +86,7 @@ class _QuadrasFormPageState extends State<QuadrasFormPage> {
             ListenableBuilder(
               listenable: _controller,
               builder: (context, child) {
-                final itens = <String>['30m', '60m'];
+                final itens = <String>['60m'];
                 if (_controller.duracaoSelecionada != null &&
                     !itens.contains(_controller.duracaoSelecionada)) {
                   itens.add(_controller.duracaoSelecionada!);
