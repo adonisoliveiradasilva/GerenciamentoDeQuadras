@@ -12,7 +12,6 @@ class QuadrasFormController extends ChangeNotifier {
   final descricaoController = TextEditingController();
 
   int? quadraId;
-  String? duracaoSelecionada;
   bool isLoading = false;
 
   List<DaySchedule> diasSemana = [
@@ -24,11 +23,6 @@ class QuadrasFormController extends ChangeNotifier {
     DaySchedule(name: 'Sábado'),
     DaySchedule(name: 'Domingo'),
   ];
-
-  void alterarDuracao(String? novaDuracao) {
-    duracaoSelecionada = novaDuracao;
-    notifyListeners();
-  }
 
   void alternarDia(int index) {
     diasSemana[index].isSelected = !diasSemana[index].isSelected;
@@ -66,7 +60,6 @@ class QuadrasFormController extends ChangeNotifier {
     nomeController.text = quadra.nome;
     localizacaoController.text = quadra.localizacao;
     descricaoController.text = quadra.descricao ?? '';
-    duracaoSelecionada = '${quadra.duracaoSessaoMin}m';
 
     for (final dia in diasSemana) {
       dia.isSelected = false;
@@ -107,16 +100,6 @@ class QuadrasFormController extends ChangeNotifier {
     }
     if (localizacao.isEmpty) {
       return 'Favor preencher a localização.';
-    }
-    if (duracaoSelecionada == null) {
-      return 'Favor selecionar a duração de cada seção.';
-    }
-
-    final duracaoMin = int.tryParse(
-      duracaoSelecionada!.replaceAll(RegExp(r'\D'), ''),
-    );
-    if (duracaoMin == null) {
-      return 'Duração inválida.';
     }
 
     final horariosPayload = <IntervaloFuncionamentoModel>[];
@@ -160,7 +143,6 @@ class QuadrasFormController extends ChangeNotifier {
           nome: nome,
           localizacao: localizacao,
           descricao: descricaoController.text,
-          duracaoSessaoMin: duracaoMin,
           horarios: horariosPayload,
         );
       } else {
@@ -169,7 +151,6 @@ class QuadrasFormController extends ChangeNotifier {
           nome: nome,
           localizacao: localizacao,
           descricao: descricaoController.text,
-          duracaoSessaoMin: duracaoMin,
           horarios: horariosPayload,
         );
       }

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../helpers/http_helper.dart';
 import '../models/usuario_model.dart';
 import 'auth_service.dart';
 
@@ -24,19 +25,6 @@ class PaginaUsuarios {
 class UsuariosService {
   final AuthService _authService = AuthService();
 
-  String _extrairMensagemErro(String responseBody, String padrao) {
-    try {
-      final body = jsonDecode(responseBody) as Map<String, dynamic>;
-      final campos = body['campos'];
-      if (campos is Map && campos.isNotEmpty) {
-        return campos.values.join('\n');
-      }
-      return body['mensagem']?.toString() ?? padrao;
-    } catch (_) {
-      return padrao;
-    }
-  }
-
   Future<PaginaUsuarios> _listar(
     String recurso, {
     int pagina = 1,
@@ -56,7 +44,7 @@ class UsuariosService {
     final response = await http.get(uri, headers: headers);
 
     if (response.statusCode == 200) {
-      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final body = decodificarJson(response);
       final listaBruta = (body['itens'] ?? []) as List<dynamic>;
 
       final itens = listaBruta
@@ -76,7 +64,7 @@ class UsuariosService {
     }
 
     throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao carregar registros.'),
+      extrairMensagemErro(response, 'Erro ao carregar registros.'),
     );
   }
 
@@ -110,13 +98,11 @@ class UsuariosService {
     );
 
     if (response.statusCode == 201 || response.statusCode == 200) {
-      return UsuarioModel.fromJson(
-        jsonDecode(response.body) as Map<String, dynamic>,
-      );
+      return UsuarioModel.fromJson(decodificarJson(response));
     }
 
     throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao cadastrar cliente.'),
+      extrairMensagemErro(response, 'Erro ao cadastrar cliente.'),
     );
   }
 
@@ -145,13 +131,11 @@ class UsuariosService {
     );
 
     if (response.statusCode == 200) {
-      return UsuarioModel.fromJson(
-        jsonDecode(response.body) as Map<String, dynamic>,
-      );
+      return UsuarioModel.fromJson(decodificarJson(response));
     }
 
     throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao atualizar cliente.'),
+      extrairMensagemErro(response, 'Erro ao atualizar cliente.'),
     );
   }
 
@@ -162,9 +146,7 @@ class UsuariosService {
     final response = await http.delete(uri, headers: headers);
     if (response.statusCode == 204 || response.statusCode == 200) return;
 
-    throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao remover cliente.'),
-    );
+    throw Exception(extrairMensagemErro(response, 'Erro ao remover cliente.'));
   }
 
   // --- FUNCIONÁRIOS ---
@@ -199,13 +181,11 @@ class UsuariosService {
     );
 
     if (response.statusCode == 201 || response.statusCode == 200) {
-      return UsuarioModel.fromJson(
-        jsonDecode(response.body) as Map<String, dynamic>,
-      );
+      return UsuarioModel.fromJson(decodificarJson(response));
     }
 
     throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao cadastrar funcionário.'),
+      extrairMensagemErro(response, 'Erro ao cadastrar funcionário.'),
     );
   }
 
@@ -241,13 +221,11 @@ class UsuariosService {
     );
 
     if (response.statusCode == 200) {
-      return UsuarioModel.fromJson(
-        jsonDecode(response.body) as Map<String, dynamic>,
-      );
+      return UsuarioModel.fromJson(decodificarJson(response));
     }
 
     throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao atualizar funcionário.'),
+      extrairMensagemErro(response, 'Erro ao atualizar funcionário.'),
     );
   }
 
@@ -259,7 +237,7 @@ class UsuariosService {
     if (response.statusCode == 204 || response.statusCode == 200) return;
 
     throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao remover funcionário.'),
+      extrairMensagemErro(response, 'Erro ao remover funcionário.'),
     );
   }
 }
