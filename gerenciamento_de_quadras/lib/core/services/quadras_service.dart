@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../helpers/http_helper.dart';
 import '../models/quadra_model.dart';
 import 'auth_service.dart';
 
@@ -24,19 +25,6 @@ class PaginaQuadras {
 class QuadrasService {
   final AuthService _authService = AuthService();
 
-  String _extrairMensagemErro(String responseBody, String padrao) {
-    try {
-      final body = jsonDecode(responseBody) as Map<String, dynamic>;
-      final campos = body['campos'];
-      if (campos is Map && campos.isNotEmpty) {
-        return campos.values.join('\n');
-      }
-      return body['mensagem']?.toString() ?? padrao;
-    } catch (_) {
-      return padrao;
-    }
-  }
-
   Future<PaginaQuadras> listarQuadras({
     int pagina = 1,
     int tamanho = 10,
@@ -55,7 +43,7 @@ class QuadrasService {
     final response = await http.get(uri, headers: headers);
 
     if (response.statusCode == 200) {
-      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final body = decodificarJson(response);
       final listaBruta =
           (body['itens'] ?? body['items'] ?? body['dados'] ?? [])
               as List<dynamic>;
@@ -78,9 +66,7 @@ class QuadrasService {
       );
     }
 
-    throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao carregar quadras.'),
-    );
+    throw Exception(extrairMensagemErro(response, 'Erro ao carregar quadras.'));
   }
 
   Future<QuadraModel> criarQuadra({
@@ -108,13 +94,11 @@ class QuadrasService {
     );
 
     if (response.statusCode == 201 || response.statusCode == 200) {
-      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final body = decodificarJson(response);
       return QuadraModel.fromJson(body);
     }
 
-    throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao criar quadra.'),
-    );
+    throw Exception(extrairMensagemErro(response, 'Erro ao criar quadra.'));
   }
 
   Future<QuadraModel> atualizarQuadra({
@@ -143,13 +127,11 @@ class QuadrasService {
     );
 
     if (response.statusCode == 200) {
-      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final body = decodificarJson(response);
       return QuadraModel.fromJson(body);
     }
 
-    throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao atualizar quadra.'),
-    );
+    throw Exception(extrairMensagemErro(response, 'Erro ao atualizar quadra.'));
   }
 
   Future<void> deletarQuadra(int id) async {
@@ -162,8 +144,6 @@ class QuadrasService {
       return;
     }
 
-    throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao remover quadra.'),
-    );
+    throw Exception(extrairMensagemErro(response, 'Erro ao remover quadra.'));
   }
 }
