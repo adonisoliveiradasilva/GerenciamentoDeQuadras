@@ -23,7 +23,7 @@ class AgendamentosFormController extends ChangeNotifier {
   bool isLoadingHorarios = false;
   bool isLoading = false;
 
-  final List<String> opcoesSecoes = ['1', '2', '3', '4'];
+  final List<String> opcoesSecoes = ['1', '2'];
 
   List<String> get quadrasDisponiveis => quadras.map((q) => q.nome).toList();
 

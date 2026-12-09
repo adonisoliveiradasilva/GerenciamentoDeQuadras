@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../helpers/http_helper.dart';
 import '../models/agendamento_model.dart';
 import '../models/quadra_model.dart';
 import 'agendamentos_service.dart';
@@ -13,33 +14,6 @@ class GuestAgendamentosService {
   static const String _guestTokenKey = 'guest_token';
   static const String _guestNomeKey = 'guest_nome';
   static const String _guestTelefoneKey = 'guest_telefone';
-
-  String _extrairMensagemErro(String responseBody, String padrao) {
-    try {
-      final body = jsonDecode(responseBody) as Map<String, dynamic>;
-
-      final erroAninhado = body['erro'] ?? body['error'];
-      if (erroAninhado is Map) {
-        final campos = erroAninhado['campos'];
-        if (campos is Map && campos.isNotEmpty) {
-          return campos.values.join('\n');
-        }
-        final msg = erroAninhado['mensagem'] ?? erroAninhado['message'];
-        if (msg != null && msg.toString().isNotEmpty) {
-          return msg.toString();
-        }
-      }
-
-      final camposRaiz = body['campos'];
-      if (camposRaiz is Map && camposRaiz.isNotEmpty) {
-        return camposRaiz.values.join('\n');
-      }
-
-      return (body['mensagem'] ?? body['erro'])?.toString() ?? padrao;
-    } catch (_) {
-      return padrao;
-    }
-  }
 
   Future<String?> obterTokenConvidado() async {
     final prefs = await SharedPreferences.getInstance();
@@ -78,9 +52,8 @@ class GuestAgendamentosService {
       if (busca != null && busca.trim().isNotEmpty) 'busca': busca.trim(),
     };
 
-    final uri = Uri.parse(
-      '${AuthService.baseUrl}/convidado/quadras',
-    ).replace(queryParameters: queryParams);
+    final uri = Uri.parse('${AuthService.baseUrl}/convidado/quadras')
+        .replace(queryParameters: queryParams);
 
     final response = await http.get(
       uri,
@@ -88,7 +61,7 @@ class GuestAgendamentosService {
     );
 
     if (response.statusCode == 200) {
-      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final body = decodificarJson(response);
       final listaBruta =
           (body['itens'] ?? body['items'] ?? body['dados'] ?? [])
               as List<dynamic>;
@@ -111,9 +84,7 @@ class GuestAgendamentosService {
       );
     }
 
-    throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao carregar quadras.'),
-    );
+    throw Exception(extrairMensagemErro(response, 'Erro ao carregar quadras.'));
   }
 
   Future<List<DateTime>> buscarHorariosLivres({
@@ -133,13 +104,13 @@ class GuestAgendamentosService {
     );
 
     if (response.statusCode == 200) {
-      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final body = decodificarJson(response);
       final lista = (body['horariosLivres'] ?? []) as List<dynamic>;
       return lista.map((e) => DateTime.parse(e as String).toLocal()).toList();
     }
 
     throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao buscar horários livres.'),
+      extrairMensagemErro(response, 'Erro ao buscar horários livres.'),
     );
   }
 
@@ -156,7 +127,7 @@ class GuestAgendamentosService {
 
     final headers = <String, String>{
       'Content-Type': 'application/json',
-      'X-Convidado-Token': ?tokenAtual,
+      if (tokenAtual != null) 'X-Convidado-Token': tokenAtual,
     };
 
     final response = await http.post(
@@ -169,12 +140,12 @@ class GuestAgendamentosService {
         'nome': nome.trim(),
         'telefone': telefone.trim(),
         'valorTotal': valorTotal,
-        'convidadoToken': ?tokenAtual,
+        if (tokenAtual != null) 'convidadoToken': tokenAtual,
       }),
     );
 
     if (response.statusCode == 201 || response.statusCode == 200) {
-      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final body = decodificarJson(response);
       final tokenRetornado = (body['convidadoToken'] as String?) ?? tokenAtual;
       if (tokenRetornado != null && tokenRetornado.isNotEmpty) {
         await _salvarDadosConvidado(
@@ -189,7 +160,7 @@ class GuestAgendamentosService {
     }
 
     throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao criar agendamento.'),
+      extrairMensagemErro(response, 'Erro ao criar agendamento.'),
     );
   }
 
@@ -217,20 +188,16 @@ class GuestAgendamentosService {
       if (busca != null && busca.trim().isNotEmpty) 'busca': busca.trim(),
     };
 
-    final uri = Uri.parse(
-      '${AuthService.baseUrl}/convidado/agendamentos',
-    ).replace(queryParameters: queryParams);
+    final uri = Uri.parse('${AuthService.baseUrl}/convidado/agendamentos')
+        .replace(queryParameters: queryParams);
 
     final response = await http.get(
       uri,
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Convidado-Token': token,
-      },
+      headers: {'Content-Type': 'application/json', 'X-Convidado-Token': token},
     );
 
     if (response.statusCode == 200) {
-      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final body = decodificarJson(response);
       final lista = (body['itens'] ?? []) as List<dynamic>;
 
       final itens = lista
@@ -249,7 +216,7 @@ class GuestAgendamentosService {
     }
 
     throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao carregar agendamentos.'),
+      extrairMensagemErro(response, 'Erro ao carregar agendamentos.'),
     );
   }
 
@@ -262,16 +229,13 @@ class GuestAgendamentosService {
     final uri = Uri.parse('${AuthService.baseUrl}/convidado/agendamentos/$id');
     final response = await http.delete(
       uri,
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Convidado-Token': token,
-      },
+      headers: {'Content-Type': 'application/json', 'X-Convidado-Token': token},
     );
 
     if (response.statusCode == 204 || response.statusCode == 200) return;
 
     throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao cancelar agendamento.'),
+      extrairMensagemErro(response, 'Erro ao cancelar agendamento.'),
     );
   }
 }

@@ -73,7 +73,7 @@ class QuadrasService {
     required String nome,
     required String localizacao,
     String? descricao,
-    required int duracaoSessaoMin,
+    int duracaoSessaoMin = 60,
     required List<IntervaloFuncionamentoModel> horarios,
   }) async {
     final uri = Uri.parse('${AuthService.baseUrl}/quadras');
@@ -106,7 +106,7 @@ class QuadrasService {
     required String nome,
     required String localizacao,
     String? descricao,
-    required int duracaoSessaoMin,
+    int duracaoSessaoMin = 60,
     required List<IntervaloFuncionamentoModel> horarios,
   }) async {
     final uri = Uri.parse('${AuthService.baseUrl}/quadras/$id');

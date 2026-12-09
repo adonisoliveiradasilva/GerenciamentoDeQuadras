@@ -7,7 +7,6 @@ import '../../../core/widgets/atoms/form_input.dart';
 import '../../../core/widgets/atoms/primary_button.dart';
 import '../../../core/widgets/molecules/schedule_card.dart';
 import 'quadras_form_controller.dart';
-import '../../../core/widgets/atoms/form_dropdown.dart';
 
 class QuadrasFormPage extends StatefulWidget {
   final QuadraModel? quadra;
@@ -81,25 +80,6 @@ class _QuadrasFormPageState extends State<QuadrasFormPage> {
               hintText: 'Campo de texto livre',
               maxLines: 4,
               controller: _controller.descricaoController,
-            ),
-
-            ListenableBuilder(
-              listenable: _controller,
-              builder: (context, child) {
-                final itens = <String>['60m'];
-                if (_controller.duracaoSelecionada != null &&
-                    !itens.contains(_controller.duracaoSelecionada)) {
-                  itens.add(_controller.duracaoSelecionada!);
-                }
-
-                return FormDropdown(
-                  label: 'Duração de cada seção',
-                  hintText: 'Selecione a duração',
-                  value: _controller.duracaoSelecionada,
-                  items: itens,
-                  onChanged: _controller.alterarDuracao,
-                );
-              },
             ),
 
             const SizedBox(height: 16),

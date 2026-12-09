@@ -52,7 +52,7 @@ class QuadraModel {
     required this.nome,
     required this.localizacao,
     this.descricao,
-    required this.duracaoSessaoMin,
+    this.duracaoSessaoMin = 60,
     required this.horarios,
   });
 
@@ -63,7 +63,7 @@ class QuadraModel {
       nome: json['nome'] as String,
       localizacao: json['localizacao'] as String,
       descricao: json['descricao'] as String?,
-      duracaoSessaoMin: json['duracaoSessaoMin'] as int,
+      duracaoSessaoMin: (json['duracaoSessaoMin'] as int?) ?? 60,
       horarios: horariosJson
           .map(
             (e) =>

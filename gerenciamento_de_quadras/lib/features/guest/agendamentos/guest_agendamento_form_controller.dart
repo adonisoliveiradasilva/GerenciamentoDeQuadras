@@ -45,7 +45,7 @@ class GuestAgendamentoFormController extends ChangeNotifier {
   bool isLoadingHorarios = false;
   String? erroQuadras;
 
-  final List<String> opcoesSecoes = ['1', '2', '3', '4'];
+  final List<String> opcoesSecoes = ['1', '2'];
 
   List<String> get quadrasDisponiveis => quadras.map((q) => q.nome).toList();
 

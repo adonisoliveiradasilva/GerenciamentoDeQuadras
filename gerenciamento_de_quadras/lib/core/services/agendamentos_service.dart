@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../helpers/http_helper.dart';
 import '../models/agendamento_model.dart';
 import 'auth_service.dart';
 
@@ -24,15 +25,6 @@ class PaginaAgendamentos {
 class AgendamentosService {
   final AuthService _authService = AuthService();
 
-  String _extrairMensagemErro(String responseBody, String padrao) {
-    try {
-      final body = jsonDecode(responseBody) as Map<String, dynamic>;
-      return (body['mensagem'] ?? body['erro'])?.toString() ?? padrao;
-    } catch (_) {
-      return padrao;
-    }
-  }
-
   Future<PaginaAgendamentos> listarAgendamentos({
     int pagina = 1,
     int tamanho = 10,
@@ -53,7 +45,7 @@ class AgendamentosService {
     final response = await http.get(uri, headers: headers);
 
     if (response.statusCode == 200) {
-      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final body = decodificarJson(response);
       final lista = (body['itens'] ?? []) as List<dynamic>;
 
       final itens = lista
@@ -72,7 +64,7 @@ class AgendamentosService {
     }
 
     throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao carregar agendamentos.'),
+      extrairMensagemErro(response, 'Erro ao carregar agendamentos.'),
     );
   }
 
@@ -98,13 +90,13 @@ class AgendamentosService {
     final response = await http.get(uri, headers: headers);
 
     if (response.statusCode == 200) {
-      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final body = decodificarJson(response);
       final lista = (body['horariosLivres'] ?? []) as List<dynamic>;
       return lista.map((e) => DateTime.parse(e as String).toLocal()).toList();
     }
 
     throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao buscar horários livres.'),
+      extrairMensagemErro(response, 'Erro ao buscar horários livres.'),
     );
   }
 
@@ -131,7 +123,7 @@ class AgendamentosService {
     if (response.statusCode == 201 || response.statusCode == 200) return;
 
     throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao criar agendamento.'),
+      extrairMensagemErro(response, 'Erro ao criar agendamento.'),
     );
   }
 
@@ -159,7 +151,7 @@ class AgendamentosService {
     if (response.statusCode == 200) return;
 
     throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao atualizar agendamento.'),
+      extrairMensagemErro(response, 'Erro ao atualizar agendamento.'),
     );
   }
 
@@ -171,7 +163,7 @@ class AgendamentosService {
     if (response.statusCode == 204 || response.statusCode == 200) return;
 
     throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao cancelar agendamento.'),
+      extrairMensagemErro(response, 'Erro ao cancelar agendamento.'),
     );
   }
 
@@ -194,12 +186,12 @@ class AgendamentosService {
     final response = await http.get(uri, headers: headers);
 
     if (response.statusCode == 200) {
-      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final body = decodificarJson(response);
       return RelatorioMetricasModel.fromJson(body);
     }
 
     throw Exception(
-      _extrairMensagemErro(response.body, 'Erro ao carregar relatórios.'),
+      extrairMensagemErro(response, 'Erro ao carregar relatórios.'),
     );
   }
 }
